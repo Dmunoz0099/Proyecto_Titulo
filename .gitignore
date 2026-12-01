@@ -19,6 +19,9 @@ client/.vite/
 server/node_modules/.prisma/
 server/prisma/generated/
 
+# Resultado de las pruebas de caja negra (se regenera cada vez que se corren)
+server/pruebas/resultados.json
+
 # Logs
 *.log
 npm-debug.log*

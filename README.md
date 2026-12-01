@@ -378,6 +378,37 @@ para todos):
 - Inicia sesión con uno de los usuarios del seed (p. ej. `milena` / `123456`) y
   deberías ver la página de inicio según el rol.
 
+### Pruebas de caja negra (los 52 casos del informe)
+
+`server/pruebas/casos_prueba.mjs` recorre los casos CP-01 a CP-52 contra la API y
+compara el código y el mensaje de cada respuesta con lo esperado. Crea datos de
+prueba, así que **solo corre contra una API local** apuntando a una base de prueba
+(nunca a Supabase de producción). Con una PostgreSQL en memoria (PGlite), cada paso en
+su propia terminal, desde `server/`:
+
+```powershell
+# 1) base de prueba en memoria, en el puerto 5433
+npx -y -p @electric-sql/pglite -p @electric-sql/pglite-socket pglite-server --port 5433 --max-connections 20
+```
+
+```powershell
+# 2) tablas + backend apuntando a esa base
+$env:DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable&pgbouncer=true&connection_limit=1"
+$env:DIRECT_URL = $env:DATABASE_URL; $env:JWT_SECRET = "prueba_local"; $env:PORT = "4000"
+pnpm prisma db push --skip-generate; node src/server.js
+```
+
+```powershell
+# 3) en otra terminal (desde server/), con las mismas variables
+$env:DATABASE_URL = "postgresql://postgres:postgres@127.0.0.1:5433/postgres?sslmode=disable&pgbouncer=true&connection_limit=1"
+$env:JWT_SECRET = "prueba_local"
+pnpm pruebas
+```
+
+Imprime `OK`/`FALLA` por caso, deja el detalle en `server/pruebas/resultados.json` y
+termina con `52 casos ejecutados; fallas: ninguna`. El `pgbouncer=true` es necesario
+con PGlite para que Prisma no choque con sus *prepared statements*.
+
 ---
 
 ## 📜 Scripts disponibles
@@ -388,6 +419,7 @@ para todos):
 | `pnpm dev`            | Servidor en modo desarrollo (nodemon).       |
 | `pnpm start`          | Servidor en modo producción.                 |
 | `pnpm seed`           | Pobla la BD con datos de prueba.             |
+| `pnpm pruebas`        | Corre los 52 casos de caja negra (API local).|
 | `pnpm prisma:generate`| Genera el cliente de Prisma.                 |
 | `pnpm prisma:migrate` | Crea/aplica migraciones.                     |
 
